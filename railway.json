@@ -8,16 +8,16 @@
           "nixPkgs": ["nodejs", "postgresql"]
         },
         "install": {
-          "cmds": ["cd backend && npm ci"]
+          "cmds": ["cd student-management-system/backend && npm ci"]
         },
         "build": {
-          "cmds": ["cd backend && npm run build"]
+          "cmds": ["cd student-management-system/backend && npm run build"]
         }
       }
     }
   },
   "deploy": {
-    "startCommand": "cd backend && npx prisma migrate deploy && npm start",
+    "startCommand": "cd student-management-system/backend && npx prisma migrate deploy && npm start",
     "healthcheckPath": "/health",
     "healthcheckTimeout": 100
   }

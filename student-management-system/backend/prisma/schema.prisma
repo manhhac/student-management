@@ -1,0 +1,187 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  fullName  String
+  phone     String   @unique
+  phoneVerified Boolean  @default(false)
+  password  String? // Optional, if using phone login
+  email     String?  @unique
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  otpLogs           OTPLog[]
+  deviceFingerprints DeviceFingerprint[]
+  loginHistory      LoginHistory[]
+  attendances       Attendance[]
+  blacklistUsers    BlacklistUser[]
+  auditLogs         AuditLog[]
+  payments          Payment[]
+  riskAssessments   RiskAssessment[]
+  refreshTokens     RefreshToken[]
+
+  @@index([phone])
+}
+
+model OTPLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  otpCode   String
+  expiresAt DateTime
+  verified  Boolean  @default(false)
+  ipAddress String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([otpCode])
+  @@index([ipAddress])
+}
+
+model DeviceFingerprint {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fingerprintHash String
+  userAgent String?
+  platform  String?
+  timezone  String?
+  language  String?
+  screenWidth Int?
+  screenHeight Int?
+  colorDepth Int?
+  hardwareConcurrency Int?
+  deviceMemory Float?
+  createdAt DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([fingerprintHash])
+}
+
+model LoginHistory {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress String
+  country   String?
+  region    String?
+  city      String?
+  isp       String?
+  vpnDetected Boolean?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([ipAddress])
+  @@index([createdAt])
+}
+
+model Attendance {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  latitude  Float?
+  longitude Float?
+  accuracy  Float?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model BlacklistUser {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason      String
+  debtAmount  Decimal? @db.Decimal(12,2)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model RiskAssessment {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score       Int      @default(0)
+  level       RiskLevel @default(LOW)
+  reasons     String[]
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([score])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action      String
+  details     Json?
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Payment {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount      Decimal  @db.Decimal(12,2)
+  method      PaymentMethod
+  status      PaymentStatus @default(PENDING)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([token])
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  MOMO
+  ZALOPAY
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
